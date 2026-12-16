@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=No Rush
+Comment=No Rush desktop app
+Exec=/usr/bin/no-rush %U
+Icon=no-rush
+Terminal=false
+Categories=AudioVideo;Audio;Utility;
+StartupWMClass=no-rush

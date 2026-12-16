@@ -1,0 +1,140 @@
+name: Update no-rush-bin PKGBUILD
+
+on:
+  schedule:
+    # Check daily at 06:00 UTC
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+
+    steps:
+      - name: Install tools
+        run: |
+          pacman -Sy --noconfirm --needed git curl python openssh fuse2
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check latest upstream release
+        id: check
+        run: |
+          set -euo pipefail
+          release_json="$(curl -fsSL https://api.github.com/repos/amone-labs/no-rush/releases/latest)"
+          read -r new_ver new_sha < <(python3 -c '
+          import json, sys
+          j = json.loads(sys.stdin.read())
+          ver = j["tag_name"].lstrip("v")
+          sha = ""
+          for a in j.get("assets", []):
+              if a.get("name") == "no-rush_amd64.AppImage":
+                  digest = a.get("digest", "")
+                  if digest.startswith("sha256:"):
+                      sha = digest.split(":", 1)[1]
+          print(ver, sha)
+          ' <<< "$release_json")
+
+          cur_ver="$(grep -E '^pkgver=' PKGBUILD | cut -d= -f2)"
+          echo "current=$cur_ver latest=$new_ver"
+
+          if [[ "$new_ver" == "$cur_ver" ]]; then
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+            echo "new_ver=$new_ver" >> "$GITHUB_OUTPUT"
+            echo "new_sha=$new_sha" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update PKGBUILD, verify build, and regenerate .SRCINFO
+        if: steps.check.outputs.updated == 'true'
+        run: |
+          set -euo pipefail
+          new_ver="${{ steps.check.outputs.new_ver }}"
+          new_sha="${{ steps.check.outputs.new_sha }}"
+
+          sed -i -E "s/^pkgver=.*/pkgver=${new_ver}/" PKGBUILD
+          sed -i -E "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
+
+          if [[ -n "$new_sha" ]]; then
+            python3 -c '
+          import re, sys
+          ver_sha = sys.argv[1]
+          txt = open("PKGBUILD").read()
+          txt = re.sub(
+              r"(sha256sums=\(\s*\n\s*\x27)[0-9a-fA-F]+(\x27)",
+              r"\g<1>" + ver_sha + r"\2",
+              txt,
+              count=1,
+          )
+          open("PKGBUILD", "w").write(txt)
+          ' "$new_sha"
+          fi
+
+          # makepkg must run as a non-root user
+          useradd -m builder
+          chown -R builder:builder .
+
+          # Download, verify checksum, extract AppImage, and verify package() succeeds
+          su - builder -c "cd '$PWD' && makepkg --printsrcinfo > .SRCINFO && makepkg -df --noconfirm"
+
+          # Clean build artifacts before committing
+          rm -rf pkg src *.AppImage *.pkg.tar.*
+
+      - name: Commit and push to GitHub
+        if: steps.check.outputs.updated == 'true'
+        run: |
+          set -euo pipefail
+          new_ver="${{ steps.check.outputs.new_ver }}"
+          git config --global --add safe.directory "$PWD"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO
+          git commit -m "Update no-rush-bin to ${new_ver}"
+          git push
+
+      - name: Push to AUR (when AUR_SSH_PRIVATE_KEY secret is configured)
+        if: steps.check.outputs.updated == 'true'
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          AUR_GIT_NAME: ${{ secrets.AUR_GIT_NAME }}
+          AUR_GIT_EMAIL: ${{ secrets.AUR_GIT_EMAIL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${AUR_SSH_PRIVATE_KEY:-}" ]]; then
+            echo "AUR_SSH_PRIVATE_KEY secret not set; skipping AUR push."
+            exit 0
+          fi
+          new_ver="${{ steps.check.outputs.new_ver }}"
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/aur
+          chmod 600 ~/.ssh/aur
+          ssh-keyscan -t ed25519,rsa aur.archlinux.org >> ~/.ssh/known_hosts 2>/dev/null
+
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur -o IdentitiesOnly=yes"
+          git clone ssh://aur@aur.archlinux.org/no-rush-bin.git /tmp/aur-repo
+
+          # Copy only AUR-allowed files (no .github/, README.md, or helper scripts)
+          cp PKGBUILD .SRCINFO no-rush.sh no-rush.desktop /tmp/aur-repo/
+          cat > /tmp/aur-repo/.gitignore <<'EOF'
+          *.AppImage
+          *.pkg.tar.*
+          pkg/
+          src/
+          EOF
+
+          cd /tmp/aur-repo
+          git config user.name "${AUR_GIT_NAME:-github-actions[bot]}"
+          git config user.email "${AUR_GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
+          git add PKGBUILD .SRCINFO no-rush.sh no-rush.desktop .gitignore
+          if ! git diff --cached --quiet; then
+            git commit -m "Update to ${new_ver}"
+            git push origin master
+          fi
