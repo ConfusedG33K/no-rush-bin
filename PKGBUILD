@@ -1,7 +1,7 @@
 # Maintainer: Rajiv <rajiv@localhost>
 pkgname=no-rush-bin
-pkgver=0.16.9
-pkgrel=2
+pkgver=0.17.0
+pkgrel=1
 pkgdesc="No Rush desktop app (repackaged from official AppImage using system GTK3/WebKitGTK/GStreamer)"
 arch=('x86_64')
 url="https://no-rush.app"
@@ -36,8 +36,8 @@ source=(
     'no-rush.desktop'
 )
 sha256sums=(
-    'e07033154c4f9a7d44f2d3e0397ec45236c1d2be9ca34f4e13424e7108679244'
-    '8f010036d9e2b29cf1845f59b708f9c89637a97e769de95f7f840bc4a5772dc4'
+    'c0ce9263b9e63a6a2ffd4ed9f2ae2e44b8a9901b480811f2925c5a6444e3b797'
+    '5c41fb422602d9b04e4e748f63698a14277a3496d7b760d6967fc4dc35138392'
     '68e4134b886b0f1e28ef7791e001ad079a09059c9649de246c1523175871b8fa'
 )
 
@@ -53,19 +53,26 @@ package() {
 
     # Install only the Tauri binary (no bundled Ubuntu libs) so it links cleanly
     # against system GTK3, WebKitGTK 4.1, and GStreamer.
-    install -Dm755 usr/bin/app "${pkgdir}/usr/lib/no-rush/no-rush"
+    if [[ -f usr/bin/no-rush ]]; then
+        install -Dm755 usr/bin/no-rush "${pkgdir}/usr/lib/no-rush/no-rush"
+    else
+        install -Dm755 usr/bin/app "${pkgdir}/usr/lib/no-rush/no-rush"
+    fi
 
-    # Launcher wrapper (handles COSMIC Wayland XWayland fallback cleanly)
+    # Launcher wrapper (PipeWire sink rank + COSMIC Wayland XWayland fallback)
     install -Dm755 "${srcdir}/no-rush.sh" "${pkgdir}/usr/bin/no-rush"
 
     # Desktop entry
     install -Dm644 "${srcdir}/no-rush.desktop" "${pkgdir}/usr/share/applications/no-rush.desktop"
 
-    # Icons (renamed from generic app.png to avoid collisions)
-    install -Dm644 usr/share/icons/hicolor/32x32/apps/app.png \
-        "${pkgdir}/usr/share/icons/hicolor/32x32/apps/no-rush.png"
-    install -Dm644 usr/share/icons/hicolor/128x128/apps/app.png \
-        "${pkgdir}/usr/share/icons/hicolor/128x128/apps/no-rush.png"
-    install -Dm644 usr/share/icons/hicolor/256x256@2/apps/app.png \
-        "${pkgdir}/usr/share/icons/hicolor/256x256@2/apps/no-rush.png"
+    # Icons
+    for size in 32x32 128x128 256x256@2; do
+        if [[ -f "usr/share/icons/hicolor/${size}/apps/no-rush.png" ]]; then
+            install -Dm644 "usr/share/icons/hicolor/${size}/apps/no-rush.png" \
+                "${pkgdir}/usr/share/icons/hicolor/${size}/apps/no-rush.png"
+        elif [[ -f "usr/share/icons/hicolor/${size}/apps/app.png" ]]; then
+            install -Dm644 "usr/share/icons/hicolor/${size}/apps/app.png" \
+                "${pkgdir}/usr/share/icons/hicolor/${size}/apps/no-rush.png"
+        fi
+    done
 }
