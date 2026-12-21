@@ -1,7 +1,7 @@
 pkgbase = no-rush-bin
-	pkgdesc = No Rush desktop app (repackaged from official AppImage using system GTK3/WebKitGTK/GStreamer)
+	pkgdesc = No Rush desktop app (repackaged from official .deb using system GTK3/WebKitGTK/GStreamer)
 	pkgver = 0.17.1
-	pkgrel = 1
+	pkgrel = 2
 	url = https://no-rush.app
 	arch = x86_64
 	license = LicenseRef-proprietary
@@ -23,13 +23,12 @@ pkgbase = no-rush-bin
 	optdepends = libappindicator: system tray icon support (alternative)
 	provides = no-rush
 	conflicts = no-rush
-	noextract = no-rush-bin-0.17.1.AppImage
 	options = !strip
 	options = !debug
-	source = no-rush-bin-0.17.1.AppImage::https://github.com/amone-labs/no-rush/releases/download/v0.17.1/no-rush_amd64.AppImage
+	source = no-rush-bin-0.17.1.deb::https://github.com/amone-labs/no-rush/releases/download/v0.17.1/no-rush_amd64.deb
 	source = no-rush.sh
 	source = no-rush.desktop
-	sha256sums = 96964e582c70259f70ee05fe373f79233facb3d5e659a46b9ea5f7b93d16b03e
+	sha256sums = f0fb62eebf7c9c06d810a39e69561f537f54cdbfbfb2bdd92caff3b0bb998849
 	sha256sums = 5c41fb422602d9b04e4e748f63698a14277a3496d7b760d6967fc4dc35138392
 	sha256sums = 68e4134b886b0f1e28ef7791e001ad079a09059c9649de246c1523175871b8fa
 

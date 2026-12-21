@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Install tools
         run: |
-          pacman -Sy --noconfirm --needed git curl python openssh fuse2
+          pacman -Sy --noconfirm --needed git curl python openssh
 
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -34,7 +34,7 @@ jobs:
           ver = j["tag_name"].lstrip("v")
           sha = ""
           for a in j.get("assets", []):
-              if a.get("name") == "no-rush_amd64.AppImage":
+              if a.get("name") == "no-rush_amd64.deb":
                   digest = a.get("digest", "")
                   if digest.startswith("sha256:"):
                       sha = digest.split(":", 1)[1]
@@ -81,11 +81,11 @@ jobs:
           useradd -m builder
           chown -R builder:builder .
 
-          # Download, verify checksum, extract AppImage, and verify package() succeeds
+          # Download, verify checksum, extract .deb, and verify package() succeeds
           su - builder -c "cd '$PWD' && makepkg --printsrcinfo > .SRCINFO && makepkg -df --noconfirm"
 
           # Clean build artifacts before committing
-          rm -rf pkg src *.AppImage *.pkg.tar.*
+          rm -rf pkg src *.deb *.pkg.tar.*
 
       - name: Commit and push to GitHub
         if: steps.check.outputs.updated == 'true'
@@ -124,7 +124,7 @@ jobs:
           # Copy only AUR-allowed files (no .github/, README.md, or helper scripts)
           cp PKGBUILD .SRCINFO no-rush.sh no-rush.desktop /tmp/aur-repo/
           cat > /tmp/aur-repo/.gitignore <<'EOF'
-          *.AppImage
+          *.deb
           *.pkg.tar.*
           pkg/
           src/

@@ -12,7 +12,7 @@ j = json.loads(sys.stdin.read())
 ver = j["tag_name"].lstrip("v")
 sha = ""
 for a in j.get("assets", []):
-    if a.get("name") == "no-rush_amd64.AppImage":
+    if a.get("name") == "no-rush_amd64.deb":
         digest = a.get("digest", "")
         if digest.startswith("sha256:"):
             sha = digest.split(":", 1)[1]
