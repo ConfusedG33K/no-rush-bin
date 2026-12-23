@@ -1,7 +1,7 @@
 # Maintainer: Rajiv <rajiv@localhost>
 pkgname=no-rush-bin
-pkgver=0.17.1
-pkgrel=2
+pkgver=0.18.0
+pkgrel=1
 pkgdesc="No Rush desktop app (repackaged from official .deb using system GTK3/WebKitGTK/GStreamer)"
 arch=('x86_64')
 url="https://no-rush.app"
@@ -35,7 +35,7 @@ source=(
     'no-rush.desktop'
 )
 sha256sums=(
-    'f0fb62eebf7c9c06d810a39e69561f537f54cdbfbfb2bdd92caff3b0bb998849'
+    '88a0872f66d8f10da6aeb419c6f7f89bde09d5760683121687cc588c0155ec10'
     '5c41fb422602d9b04e4e748f63698a14277a3496d7b760d6967fc4dc35138392'
     '68e4134b886b0f1e28ef7791e001ad079a09059c9649de246c1523175871b8fa'
 )

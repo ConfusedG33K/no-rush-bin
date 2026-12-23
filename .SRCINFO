@@ -1,7 +1,7 @@
 pkgbase = no-rush-bin
 	pkgdesc = No Rush desktop app (repackaged from official .deb using system GTK3/WebKitGTK/GStreamer)
-	pkgver = 0.17.1
-	pkgrel = 2
+	pkgver = 0.18.0
+	pkgrel = 1
 	url = https://no-rush.app
 	arch = x86_64
 	license = LicenseRef-proprietary
@@ -25,10 +25,10 @@ pkgbase = no-rush-bin
 	conflicts = no-rush
 	options = !strip
 	options = !debug
-	source = no-rush-bin-0.17.1.deb::https://github.com/amone-labs/no-rush/releases/download/v0.17.1/no-rush_amd64.deb
+	source = no-rush-bin-0.18.0.deb::https://github.com/amone-labs/no-rush/releases/download/v0.18.0/no-rush_amd64.deb
 	source = no-rush.sh
 	source = no-rush.desktop
-	sha256sums = f0fb62eebf7c9c06d810a39e69561f537f54cdbfbfb2bdd92caff3b0bb998849
+	sha256sums = 88a0872f66d8f10da6aeb419c6f7f89bde09d5760683121687cc588c0155ec10
 	sha256sums = 5c41fb422602d9b04e4e748f63698a14277a3496d7b760d6967fc4dc35138392
 	sha256sums = 68e4134b886b0f1e28ef7791e001ad079a09059c9649de246c1523175871b8fa
 
